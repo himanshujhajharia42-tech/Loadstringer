@@ -8,7 +8,11 @@ function parts(request:Request){return new URL(request.url).pathname.split("/").
 async function signedIn(request:Request){return auth.api.getSession({headers:request.headers})}
 async function handler(request:Request,method:"GET"|"POST"|"PATCH"|"DELETE"){
  const p=parts(request);
- if(p[0]==="auth"){const fn=authHandlers[method];return fn?fn(request):Response.json({error:"Method not allowed"},{status:405})}
+ if(p[0]==="auth"){
+  if(method==="GET") return authHandlers.GET(request);
+  if(method==="POST") return authHandlers.POST(request);
+  return Response.json({error:"Method not allowed"},{status:405});
+ }
  const user=await signedIn(request);if(!user)return Response.json({error:"Unauthorized"},{status:401});
  if(method==="GET"&&p[0]==="scripts"&&!p[1]){
   const {rows}=await pool.query("SELECT id,title,description,language,visibility,updated_at,char_length(source) AS source_length FROM scripts WHERE user_id=$1 ORDER BY updated_at DESC",[user.user.id]);
@@ -49,4 +53,7 @@ async function handler(request:Request,method:"GET"|"POST"|"PATCH"|"DELETE"){
  }
  return Response.json({error:"Not found."},{status:404});
 }
-export async function GET(r:Request){return handler(r,"GET")}export async function POST(r:Request){return handler(r,"POST")}export async function PATCH(r:Request){return handler(r,"PATCH")}export async function DELETE(r:Request){return handler(r,"DELETE")}
+export async function GET(r:Request){return handler(r,"GET")}
+export async function POST(r:Request){return handler(r,"POST")}
+export async function PATCH(r:Request){return handler(r,"PATCH")}
+export async function DELETE(r:Request){return handler(r,"DELETE")}
