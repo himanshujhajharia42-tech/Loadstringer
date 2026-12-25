@@ -1,0 +1,14 @@
+-- SYNAPSE Source Studio schema. Already applied to the linked Neon database.
+CREATE TABLE IF NOT EXISTS "user"(id text PRIMARY KEY,name text NOT NULL,email text NOT NULL UNIQUE,"emailVerified" boolean NOT NULL DEFAULT false,image text,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS "session"(id text PRIMARY KEY,"expiresAt" timestamptz NOT NULL,token text NOT NULL UNIQUE,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL DEFAULT now(),"ipAddress" text,"userAgent" text,"userId" text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS session_user_id_idx ON "session"("userId");
+CREATE TABLE IF NOT EXISTS "account"(id text PRIMARY KEY,"accountId" text NOT NULL,"providerId" text NOT NULL,"userId" text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,"accessToken" text,"refreshToken" text,"idToken" text,"accessTokenExpiresAt" timestamptz,"refreshTokenExpiresAt" timestamptz,scope text,password text,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS account_user_id_idx ON "account"("userId");
+CREATE UNIQUE INDEX IF NOT EXISTS account_provider_account_idx ON "account"("providerId","accountId");
+CREATE TABLE IF NOT EXISTS "verification"(id text PRIMARY KEY,identifier text NOT NULL,value text NOT NULL,"expiresAt" timestamptz NOT NULL,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS verification_identifier_idx ON "verification"(identifier);
+CREATE TABLE IF NOT EXISTS scripts(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,title varchar(100) NOT NULL,description varchar(280) NOT NULL DEFAULT '',source text NOT NULL DEFAULT '',language varchar(16) NOT NULL DEFAULT 'luau' CHECK(language IN('lua','luau','text')),visibility varchar(16) NOT NULL DEFAULT 'private' CHECK(visibility IN('private','unlisted','public')),created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS scripts_user_updated_idx ON scripts(user_id,updated_at DESC);
+CREATE INDEX IF NOT EXISTS scripts_public_updated_idx ON scripts(updated_at DESC) WHERE visibility='public';
+CREATE TABLE IF NOT EXISTS script_shares(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),script_id uuid NOT NULL REFERENCES scripts(id) ON DELETE CASCADE,token_hash char(64) NOT NULL UNIQUE,created_at timestamptz NOT NULL DEFAULT now(),expires_at timestamptz,revoked_at timestamptz);
+CREATE INDEX IF NOT EXISTS script_shares_script_idx ON script_shares(script_id);
